@@ -11,6 +11,8 @@
     "build:desktop:dmg": "pnpm run build:desktop:mac && bash scripts/build-mac-dmg.sh",
     "package:dmg": "bash scripts/build-mac-dmg.sh",
     "tag": "node scripts/tag.mjs",
+    "sync:website": "node scripts/sync-website.mjs",
+    "serve:website": "node scripts/sync-website.mjs && vite --config vite.website.config.ts",
     "release": "git push origin --tags"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
     "concurrently": "^10.0.3",
     "create-dmg": "^8.1.0",
     "globals": "^17.6.0",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.0",
     "typescript": "~6.0.2",
     "vite": "^8.0.12"

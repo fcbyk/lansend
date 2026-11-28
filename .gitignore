@@ -11,6 +11,10 @@ build/
 # Windows PE 资源带构建版本号，每次构建由 tools/iconres 现生成
 server/desktop/rsrc_windows_*.syso
 
+# 主页图标由 scripts/sync-website.mjs 从 server/desktop/assets/icon.png 派生，
+# 整个目录都是生成物，由脚本自己 mkdir，不需要 .gitkeep 占位
+website/assets/
+
 # IDE / Editor
 .idea/
 .vscode/

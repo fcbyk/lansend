@@ -1,0 +1,69 @@
+name: Deploy Website
+
+# 主页（website/）发布到 GitHub Pages。
+#
+# 只做两件事：生成图标派生资源，然后把整个 website/ 目录原样作为制品上传。
+# 页面本身不需要构建 —— 它就是一个 index.html。
+#
+# 仓库设置里需要把 Pages 的来源选成 "GitHub Actions"（Settings → Pages → Source），
+# 否则这个 workflow 跑完也不会生效。
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      # 只改主页、图标源或这个流程本身才重新发布，避免无关提交刷部署
+      - 'website/**'
+      - 'server/desktop/assets/icon.png'
+      - 'scripts/sync-website.mjs'
+      - 'vite.website.config.ts'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# 发布需要写 Pages 并用 OIDC 换取一次性令牌
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个部署，但不取消进行中的那个 —— 半途中断会留下不完整的站点
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      # 只为拿 sharp（生成图标派生资源）；页面本身没有依赖
+      - run: pnpm install
+
+      - name: Generate website assets
+        run: pnpm sync:website
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

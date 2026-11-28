@@ -127,8 +127,9 @@ CI 用同一个 `scripts/lib/version.mjs` 从 commit 时间计算版本，并断
 | `server/desktop/assets/icon.ico` | 是 | 多尺寸 ICO，桌面端托盘与窗口图标 |
 | `server/desktop/assets/icon.icns` | 是 | macOS `.app` 的 Finder / Dock 图标（按 824/1024 网格留白） |
 | `server/desktop/rsrc_windows_*.syso` | 否 | Windows exe 的 PE 资源：图标 + 版本信息 |
+| `website/assets/*.png` | 否 | 主页的 favicon / apple-touch-icon / 社交分享卡片 |
 
-图标是桌面端独有资产，CLI 不引用，因此不会进入 `lansend` 二进制。
+除主页那几份派生资源外，图标是桌面端独有资产，CLI 不引用，因此不会进入 `lansend` 二进制。
 
 更新图标源后重新生成前两个：
 
@@ -193,6 +194,33 @@ pnpm dev
 ```
 
 Vite 开发服务器会代理 API 请求到 Go 后端（默认 80 端口）。修改前端代码时自动热更新；修改 Go 代码后需要重新构建（`pnpm build:cli`）并重启。
+
+### 目录结构
+
+| 目录 | 内容 | 去向 |
+|---|---|---|
+| `src/` | 网页版分享界面（React） | `pnpm build:web` 后内嵌进 Go 二进制 |
+| `desktop-web/` | 桌面端壳的界面（Wails） | 内嵌进桌面端二进制 |
+| `server/` | Go 后端、CLI、桌面端入口 | 编译为 `lansend` |
+| `website/` | 对外主页，纯静态单页 | GitHub Pages，与二进制无关 |
+
+### 主页
+
+`website/` 是独立于产品的主页，发布在 <https://fcbyk.github.io/lansend/>。
+
+```bash
+pnpm serve:website   # 本地预览 http://localhost:5174
+```
+
+`website/assets/` 不进仓库，全部由图标源文件派生（见上一节的图标资源）：
+
+```bash
+pnpm sync:website   # 生成 icon-512.png / icon-180.png / og.png
+```
+
+脚本会比对时间戳，产物比源图新就跳过；改 HTML 时不必重复执行，源图换了才需要（或加 `--force` 强制重建）。
+
+推送到 `main` 且改动了 `website/` 时，`.github/workflows/pages.yml` 会自动重新发布。首次启用需要在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
 
 ## 技术栈
 
