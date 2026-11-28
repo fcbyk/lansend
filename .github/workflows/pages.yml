@@ -52,8 +52,14 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
 
-      # 只为拿 sharp（生成图标派生资源）；页面本身没有依赖
-      - run: pnpm install
+      # 只为拿 sharp（生成图标派生资源）；页面本身没有依赖。
+      #
+      # 必须加 --ignore-scripts：create-dmg 依赖的 macos-alias 是 macOS 原生模块，
+      # 源码里 `#error This platform is not implemented yet`，在 Linux 上编译必然失败；
+      # 而 pnpm-workspace.yaml 的 allowBuilds 放行了它的 install 脚本，于是
+      # 整个安装会以 ERR_PNPM_EXECUTOR_LIFECYCLE_SCRIPT_FAILED 中断。
+      # sharp 0.35 走预编译的 @img/sharp-* 可选依赖，不依赖任何 install 脚本，跳过无副作用。
+      - run: pnpm install --ignore-scripts
 
       - name: Generate website assets
         run: pnpm sync:website

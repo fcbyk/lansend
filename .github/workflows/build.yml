@@ -51,7 +51,8 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
 
-      - run: pnpm install
+      # 见 pages.yml：macos-alias 在非 macOS 上编译必然失败，这里不跑任何原生构建
+      - run: pnpm install --ignore-scripts
 
       - run: pnpm build:web
         shell: bash
@@ -129,7 +130,8 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
 
-      - run: pnpm install
+      # 桌面端构建同样不需要原生模块脚本；DMG 打包只在本地做，CI 不碰 create-dmg
+      - run: pnpm install --ignore-scripts
 
       - uses: actions/setup-go@v5
         with:

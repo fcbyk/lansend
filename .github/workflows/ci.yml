@@ -48,7 +48,9 @@ jobs:
           node-version: '22'
           cache: 'pnpm'
 
-      - run: pnpm install
+      # 只构建前端，不需要任何原生模块的构建脚本；而 create-dmg 依赖的
+      # macos-alias 在非 macOS 上编译必然失败（详见 pages.yml 的说明）
+      - run: pnpm install --ignore-scripts
 
       - run: pnpm build:web
 
