@@ -3,7 +3,7 @@ name: Deploy Website
 # 主页（website/）发布到 GitHub Pages。
 #
 # 只做两件事：生成图标派生资源，然后把整个 website/ 目录原样作为制品上传。
-# 页面本身不需要构建 —— 它就是一个 index.html。
+# 页面是三份源文件（index.html + site.css + site.js），不需要构建，也没有依赖。
 #
 # 仓库设置里需要把 Pages 的来源选成 "GitHub Actions"（Settings → Pages → Source），
 # 否则这个 workflow 跑完也不会生效。

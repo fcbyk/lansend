@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <!--
-  LANSend 主页 —— 纯静态单页，由 GitHub Pages 发布。
+  LANSend 主页 —— 纯静态站，无构建、无依赖，由 GitHub Pages 原样发布。
+
+    index.html   结构（含顶部图标精灵）
+    site.css     样式；设计令牌在文件最上面，改版先动那一段
+    site.js      平台识别、复制命令、场景数据包动画
+
   资源路径全部写成相对的（assets/...），部署在 /lansend/ 子路径下也能正常加载。
 
   assets/ 里是生成物，不进仓库：
@@ -13,6 +18,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LANSend — 局域网文件分享</title>
 <meta name="description" content="LANSend 在你的电脑上启动一个网页服务，同一个 Wi-Fi 下的设备用浏览器就能浏览、上传、下载、预览文件。不经过云端，也不用装客户端。支持 macOS、Windows、Linux。">
+<!-- meta 里引用不到 CSS 变量，这个色值要跟 site.css 的 --site-bg 手动保持一致 -->
 <meta name="theme-color" content="#080b11">
 <meta property="og:title" content="LANSend — 局域网文件分享">
 <meta property="og:description" content="同一 Wi-Fi 下，文件直接传。一条命令启动，其他人用浏览器就能加入。">
@@ -25,586 +31,68 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<style>
-  /* ---------- 设计变量（Nudge） ---------- */
-  :root {
-    --site-bg: #080b11;
-    --site-fg: #eef2f7;
-    --site-accent: #ffc23c;
-    --site-on-accent: #261b04;
-    --site-surface: #101722;
-    --site-muted: #9aa7ba;
-    --site-border: #243044;
-    --site-font: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --site-radius: 18px;
-    --site-space: 1;
-    --site-type: 1;
-    --site-motion: 1;
-
-    --blue: #4c8dff;
-    --teal: #3fe0b4;
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
-    --max: 1120px;
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    margin: 0;
-    background: var(--site-bg);
-    color: var(--site-fg);
-    font-family: var(--site-font);
-    font-size: 16px;
-    line-height: 1.65;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    background-image:
-      radial-gradient(880px 520px at 88% -8%, color-mix(in srgb, var(--blue) 13%, transparent), transparent 70%),
-      radial-gradient(720px 460px at -4% 26%, color-mix(in srgb, var(--site-accent) 7%, transparent), transparent 70%);
-    background-repeat: no-repeat;
-  }
-
-  ::selection { background: color-mix(in srgb, var(--site-accent) 35%, transparent); }
-
-  a { color: inherit; }
-  img { max-width: 100%; display: block; }
-  :focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; border-radius: 8px; }
-
-  .wrap { width: min(var(--max), 100% - calc(48px * var(--site-space))); margin-inline: auto; }
-
-  /* ---------- 顶部导航 ---------- */
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: color-mix(in srgb, var(--site-bg) 78%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid color-mix(in srgb, var(--site-border) 55%, transparent);
-  }
-  .nav-in { display: flex; align-items: center; gap: calc(22px * var(--site-space)); height: 64px; }
-  .brand {
-    display: inline-flex; align-items: center; gap: 10px;
-    text-decoration: none; font-weight: 750; letter-spacing: .01em; font-size: 16px;
-  }
-  .brand img { width: 30px; height: 30px; border-radius: 9px; }
-  .nav-links { display: flex; align-items: center; gap: calc(24px * var(--site-space)); margin-left: auto; }
-  .nav-links a {
-    color: var(--site-muted); text-decoration: none; font-size: 14px; font-weight: 550;
-    transition: color calc(160ms * var(--site-motion)) ease;
-  }
-  .nav-links a:hover { color: var(--site-fg); }
-  .nav-gh {
-    display: inline-flex; align-items: center; gap: 7px;
-    text-decoration: none; font-size: 13.5px; font-weight: 600;
-    color: var(--site-fg); padding: 8px 13px;
-    border: 1px solid var(--site-border); border-radius: 999px;
-    background: color-mix(in srgb, var(--site-surface) 70%, transparent);
-    transition: border-color calc(160ms * var(--site-motion)) ease,
-                background calc(160ms * var(--site-motion)) ease;
-  }
-  .nav-gh:hover { border-color: var(--site-accent); background: var(--site-surface); }
-  .nav-gh svg { width: 15px; height: 15px; }
-
-  /* ---------- Hero ---------- */
-  .hero { padding: calc(64px * var(--site-space)) 0 calc(40px * var(--site-space)); }
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 1.02fr .98fr;
-    gap: calc(52px * var(--site-space));
-    align-items: center;
-  }
-  .hero-grid > * { min-width: 0; }
-
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 9px;
-    margin: 0 0 22px; padding: 6px 13px 6px 10px;
-    border: 1px solid var(--site-border); border-radius: 999px;
-    background: color-mix(in srgb, var(--site-surface) 72%, transparent);
-    color: var(--site-muted); font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
-  }
-  .eyebrow .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--site-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--site-accent) 16%, transparent);
-  }
-
-  h1 {
-    margin: 0 0 calc(20px * var(--site-space));
-    font-size: calc(clamp(38px, 4.6vw, 60px) * var(--site-type));
-    line-height: 1.08;
-    letter-spacing: -.025em;
-    font-weight: 780;
-  }
-  h1 .hl { color: var(--site-accent); }
-
-  .lede {
-    margin: 0;
-    max-width: 34em;
-    color: var(--site-muted);
-    font-size: calc(16.5px * var(--site-type));
-    line-height: 1.75;
-  }
-
-  .cta { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: calc(28px * var(--site-space)) 0 14px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 12px;
-    padding: 12px 20px; border-radius: var(--site-radius);
-    text-decoration: none; font-weight: 650; font-size: 15px;
-    transition: transform calc(180ms * var(--site-motion)) ease,
-                box-shadow calc(180ms * var(--site-motion)) ease,
-                border-color calc(180ms * var(--site-motion)) ease,
-                background calc(180ms * var(--site-motion)) ease;
-  }
-  .btn:hover { transform: translateY(-1px); }
-  .btn-primary {
-    background: var(--site-accent); color: var(--site-on-accent);
-    box-shadow: 0 12px 34px color-mix(in srgb, var(--site-accent) 22%, transparent);
-  }
-  .btn-primary:hover { box-shadow: 0 16px 40px color-mix(in srgb, var(--site-accent) 30%, transparent); }
-  .btn-primary .btn-arrow {
-    display: grid; place-items: center;
-    width: 30px; height: 30px; border-radius: 50%;
-    background: color-mix(in srgb, var(--site-on-accent) 12%, transparent);
-    font-size: 15px; font-weight: 800;
-  }
-  .btn-label { display: flex; flex-direction: column; line-height: 1.25; text-align: left; }
-  .btn-label small { font-size: 11.5px; font-weight: 600; opacity: .72; margin-top: 2px; }
-  .btn-ghost {
-    background: color-mix(in srgb, var(--site-surface) 76%, transparent);
-    border: 1px solid var(--site-border); color: var(--site-fg);
-  }
-  .btn-ghost:hover { border-color: color-mix(in srgb, var(--site-accent) 50%, var(--site-border)); background: var(--site-surface); }
-
-  .detect-line {
-    margin: 0 0 18px; min-height: 1.5em;
-    color: var(--site-muted); font-size: 13px;
-  }
-  .detect-line b { color: var(--site-fg); font-weight: 650; }
-
-  .hero-points {
-    display: flex; flex-wrap: wrap; gap: 8px 20px;
-    margin: 0; padding: 0; list-style: none;
-    color: var(--site-muted); font-size: 13px;
-  }
-  .hero-points li { display: inline-flex; align-items: center; gap: 8px; }
-  .hero-points li::before {
-    content: ""; width: 5px; height: 5px; border-radius: 50%;
-    background: var(--teal);
-  }
-
-  /* ---------- 动画场景 ---------- */
-  .scene {
-    position: relative;
-    border: 1px solid var(--site-border);
-    border-radius: calc(var(--site-radius) + 6px);
-    padding: 12px;
-    overflow: hidden;
-    background:
-      radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--site-surface) 95%, #fff 2%), color-mix(in srgb, var(--site-bg) 55%, var(--site-surface)) 70%);
-    box-shadow: 0 34px 90px rgba(0, 0, 0, .45);
-  }
-  .scene::before {
-    content: "";
-    position: absolute; inset: 0;
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--site-border) 75%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
-    opacity: .45;
-    pointer-events: none;
-    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-  }
-  .scene-top {
-    position: relative;
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 4px 6px 10px;
-    z-index: 2; pointer-events: none;
-  }
-  .live {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 11px; border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--teal) 26%, var(--site-border));
-    background: color-mix(in srgb, var(--site-surface) 82%, transparent);
-    color: var(--site-muted); font-size: 11.5px; font-weight: 600;
-  }
-  .live i {
-    width: 6px; height: 6px; border-radius: 50%; background: var(--teal);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent);
-    animation: live-pulse calc(2.4s * var(--site-motion)) ease-in-out infinite;
-  }
-  @keyframes live-pulse {
-    0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent); }
-    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--teal) 6%, transparent); }
-  }
-  .scene-addr {
-    font-family: var(--mono); font-size: 10.5px; color: var(--site-muted);
-    letter-spacing: .02em;
-  }
-
-  .net-svg { display: block; width: 100%; height: auto; position: relative; z-index: 1; }
-
-  .net-svg text { font-family: var(--mono); }
-  .ui-title { font: 700 9.5px var(--site-font); fill: var(--site-fg); }
-  .url { font: 500 8px var(--mono); fill: color-mix(in srgb, var(--site-muted) 70%, var(--site-fg)); }
-  .url.tiny { font-size: 6.6px; }
-  .device-label { font: 550 12px var(--site-font); fill: var(--site-muted); }
-  .pill-text { font: 650 10.5px var(--site-font); fill: var(--site-fg); }
-  .chip-text { font: 600 11px var(--mono); fill: var(--site-fg); }
-
-  .screen { fill: color-mix(in srgb, var(--site-surface) 88%, #000); stroke: var(--site-border); stroke-width: 1; }
-  .screen-in { fill: color-mix(in srgb, var(--site-bg) 62%, var(--site-surface)); stroke: none; }
-  .host-screen { stroke: color-mix(in srgb, var(--site-accent) 42%, var(--site-border)); }
-  .bar { fill: color-mix(in srgb, var(--site-border) 80%, var(--site-surface)); }
-  .row { fill: color-mix(in srgb, var(--site-muted) 32%, transparent); }
-  .row.dim { fill: color-mix(in srgb, var(--site-muted) 15%, transparent); }
-  .dot-blue { fill: var(--blue); }
-  .dot-accent { fill: var(--site-accent); }
-  .dot-dim { fill: color-mix(in srgb, var(--site-muted) 35%, transparent); }
-  .laptop-base { fill: color-mix(in srgb, var(--site-surface) 85%, #000); stroke: var(--site-border); stroke-width: 1; }
-  .base-notch { fill: color-mix(in srgb, var(--site-border) 70%, transparent); }
-
-  .link-base { fill: none; stroke: url(#link-grad); stroke-width: 1.3; opacity: .38; }
-  .link-draw {
-    fill: none; stroke: url(#link-grad); stroke-width: 1.7;
-    stroke-dasharray: 1; stroke-dashoffset: 1;
-    animation: link-draw calc(1000ms * var(--site-motion)) ease forwards;
-  }
-  .l-a { animation-delay: calc(320ms * var(--site-motion)); }
-  .l-b { animation-delay: calc(460ms * var(--site-motion)); }
-  .l-c { animation-delay: calc(600ms * var(--site-motion)); }
-  @keyframes link-draw { to { stroke-dashoffset: 0; } }
-
-  .device { opacity: 0; animation: node-in calc(760ms * var(--site-motion)) cubic-bezier(.2, .75, .3, 1) forwards; }
-  .host { animation-delay: calc(100ms * var(--site-motion)); }
-  .client-a { animation-delay: calc(620ms * var(--site-motion)); }
-  .client-b { animation-delay: calc(820ms * var(--site-motion)); }
-  .client-c { animation-delay: calc(1000ms * var(--site-motion)); }
-  @keyframes node-in { from { opacity: 0; } to { opacity: 1; } }
-
-  .host-glow { animation: breathe calc(5s * var(--site-motion)) ease-in-out infinite; }
-  @keyframes breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
-
-  .pulse { animation: dot-pulse calc(2s * var(--site-motion)) ease-in-out infinite; }
-  @keyframes dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-
-  .host-pill rect { fill: color-mix(in srgb, var(--site-surface) 92%, transparent); stroke: color-mix(in srgb, var(--site-accent) 34%, var(--site-border)); }
-
-  .chip { opacity: 0; animation: chip-cycle calc(7.5s * var(--site-motion)) ease-in-out infinite; }
-  .chip-1 { animation-delay: calc(1.6s * var(--site-motion)); }
-  .chip-2 { animation-delay: calc(3.4s * var(--site-motion)); }
-  .chip-3 { animation-delay: calc(5.2s * var(--site-motion)); }
-  .chip .box {
-    fill: color-mix(in srgb, var(--site-surface) 94%, transparent);
-    stroke: var(--site-border);
-  }
-  @keyframes chip-cycle {
-    0%, 100% { opacity: 0; }
-    10%, 38% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-
-  .scene-steps {
-    display: flex; flex-wrap: wrap; gap: 8px 22px;
-    margin: 14px 2px 0; color: var(--site-muted); font-size: 12.5px;
-  }
-  .scene-steps span { display: inline-flex; align-items: center; gap: 8px; }
-  .scene-steps b {
-    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-    color: var(--site-accent); letter-spacing: .04em;
-  }
-
-  /* ---------- 区块通用 ---------- */
-  .section { padding: calc(92px * var(--site-space)) 0 0; }
-  .section-head { max-width: 660px; margin-bottom: calc(38px * var(--site-space)); }
-  .kicker {
-    margin: 0 0 12px; color: var(--site-accent);
-    font-size: 12px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase;
-  }
-  h2 {
-    margin: 0 0 14px;
-    font-size: calc(clamp(28px, 3.1vw, 40px) * var(--site-type));
-    line-height: 1.15; letter-spacing: -.02em; font-weight: 750;
-  }
-  .section-head p { margin: 0; color: var(--site-muted); font-size: 15.5px; max-width: 46em; }
-
-  /* ---------- 功能 ---------- */
-  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(16px * var(--site-space)); }
-  .card {
-    background: color-mix(in srgb, var(--site-surface) 84%, transparent);
-    border: 1px solid var(--site-border);
-    border-radius: var(--site-radius);
-    padding: calc(24px * var(--site-space));
-    transition: transform calc(180ms * var(--site-motion)) ease,
-                border-color calc(180ms * var(--site-motion)) ease,
-                background calc(180ms * var(--site-motion)) ease;
-  }
-  .card:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--site-accent) 40%, var(--site-border));
-    background: color-mix(in srgb, var(--site-surface) 94%, transparent);
-  }
-  .fic {
-    width: 42px; height: 42px; border-radius: 12px;
-    display: grid; place-items: center; margin-bottom: 16px;
-    background: color-mix(in srgb, var(--site-accent) 11%, transparent);
-    color: var(--site-accent);
-    border: 1px solid color-mix(in srgb, var(--site-accent) 18%, transparent);
-  }
-  .fic svg { width: 21px; height: 21px; }
-  .card h3 { margin: 0 0 6px; font-size: calc(16.5px * var(--site-type)); font-weight: 700; letter-spacing: -.01em; }
-  .card p { margin: 0; color: var(--site-muted); font-size: 14.5px; line-height: 1.7; }
-
-  .tech-strip {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px;
-    margin-top: calc(22px * var(--site-space));
-    padding: 14px 4px 0;
-    color: var(--site-muted); font-size: 13px;
-  }
-  .tech-strip span { display: inline-flex; align-items: center; gap: 9px; }
-  .tech-strip span::before {
-    content: ""; width: 5px; height: 5px; border-radius: 50%;
-    background: color-mix(in srgb, var(--site-accent) 75%, transparent);
-  }
-
-  /* ---------- 工作原理 ---------- */
-  .how-grid { display: grid; grid-template-columns: 1fr 1.06fr; gap: calc(48px * var(--site-space)); align-items: start; }
-  .steps { list-style: none; margin: 0; padding: 0; }
-  .steps li {
-    display: flex; gap: 16px; padding: calc(17px * var(--site-space)) 0;
-    border-bottom: 1px dashed color-mix(in srgb, var(--site-border) 75%, transparent);
-  }
-  .steps li:first-child { padding-top: 0; }
-  .steps li:last-child { border-bottom: 0; }
-  .step-n {
-    flex: none; width: 32px; height: 32px; border-radius: 50%;
-    display: grid; place-items: center;
-    font-family: var(--mono); font-size: 12px; font-weight: 700;
-    color: var(--site-accent);
-    background: color-mix(in srgb, var(--site-accent) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--site-accent) 26%, transparent);
-  }
-  .steps h3 { margin: 2px 0 4px; font-size: 15.5px; font-weight: 700; }
-  .steps p { margin: 0; color: var(--site-muted); font-size: 14px; line-height: 1.7; }
-  .steps code {
-    font-family: var(--mono); font-size: 12.5px;
-    padding: 1px 6px; border-radius: 6px;
-    background: color-mix(in srgb, var(--site-border) 45%, transparent);
-    color: var(--site-fg);
-  }
-
-  .term {
-    background: color-mix(in srgb, #05080d 92%, var(--site-bg));
-    border: 1px solid var(--site-border);
-    border-radius: var(--site-radius);
-    overflow: hidden;
-    box-shadow: 0 26px 70px rgba(0, 0, 0, .4);
-  }
-  .term-bar {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px;
-    background: color-mix(in srgb, var(--site-surface) 82%, #000);
-    border-bottom: 1px solid var(--site-border);
-  }
-  .term-dots { display: flex; gap: 6px; }
-  .term-dots i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--site-muted) 25%, transparent); }
-  .term-dots i:first-child { background: #ff5f57; }
-  .term-dots i:nth-child(2) { background: #febc2e; }
-  .term-dots i:last-child { background: #28c840; }
-  .term-title { font-family: var(--mono); font-size: 11.5px; color: var(--site-muted); }
-  .copy-btn {
-    margin-left: auto; cursor: pointer;
-    font-family: var(--mono); font-size: 11.5px;
-    color: var(--site-muted); background: transparent;
-    border: 1px solid var(--site-border); border-radius: 7px;
-    padding: 4px 9px;
-    transition: color calc(150ms * var(--site-motion)) ease,
-                border-color calc(150ms * var(--site-motion)) ease;
-  }
-  .copy-btn:hover { color: var(--site-fg); border-color: var(--site-accent); }
-
-  .term pre {
-    margin: 0; padding: calc(20px * var(--site-space)) calc(22px * var(--site-space));
-    font-family: var(--mono); font-size: 13px; line-height: 1.95;
-    color: #c6d2e2; overflow-x: auto;
-  }
-  .term .t-p { color: var(--site-accent); }
-  .term .t-dim { color: #6b7a90; }
-  .term .t-blue { color: var(--blue); }
-  .term .t-ok { color: var(--teal); }
-
-  .flag-legend {
-    display: flex; flex-wrap: wrap; gap: 8px 18px;
-    margin: 16px 2px 0; color: var(--site-muted); font-size: 12.5px;
-  }
-  .flag-legend code {
-    font-family: var(--mono); color: var(--site-fg); font-size: 12px;
-    background: color-mix(in srgb, var(--site-border) 42%, transparent);
-    border-radius: 5px; padding: 1px 6px;
-  }
-
-  /* ---------- 下载 ---------- */
-  .detect {
-    display: flex; align-items: flex-start; gap: 12px;
-    padding: 14px 18px;
-    margin-bottom: calc(22px * var(--site-space));
-    border: 1px solid color-mix(in srgb, var(--site-accent) 36%, var(--site-border));
-    border-radius: var(--site-radius);
-    background: color-mix(in srgb, var(--site-accent) 7%, var(--site-surface));
-    font-size: 14px; line-height: 1.6;
-  }
-  .detect svg { width: 19px; height: 19px; flex: none; margin-top: 2px; color: var(--site-accent); }
-  .detect b { font-weight: 700; }
-  .detect .sub { color: var(--site-muted); font-size: 13px; display: block; margin-top: 2px; }
-
-  .dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(16px * var(--site-space)); align-items: start; }
-  .dl-card {
-    background: color-mix(in srgb, var(--site-surface) 84%, transparent);
-    border: 1px solid var(--site-border);
-    border-radius: var(--site-radius);
-    padding: calc(20px * var(--site-space));
-    transition: border-color calc(200ms * var(--site-motion)) ease,
-                box-shadow calc(200ms * var(--site-motion)) ease;
-  }
-  .dl-card.is-detected {
-    border-color: color-mix(in srgb, var(--site-accent) 55%, var(--site-border));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--site-accent) 30%, transparent),
-                0 18px 50px color-mix(in srgb, var(--site-accent) 8%, transparent);
-  }
-  .dl-os { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-  .dl-os h3 { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; font-weight: 700; }
-  .os-ic {
-    width: 32px; height: 32px; border-radius: 9px;
-    display: grid; place-items: center;
-    background: color-mix(in srgb, var(--site-border) 38%, transparent);
-    color: var(--site-fg);
-  }
-  .os-ic svg { width: 17px; height: 17px; }
-  .you {
-    display: none; flex: none;
-    font-size: 10.5px; font-weight: 750; letter-spacing: .04em;
-    padding: 2px 8px; border-radius: 999px;
-    color: var(--site-on-accent); background: var(--site-accent);
-  }
-  .dl-card.is-detected .you { display: inline-block; }
-  .dl-sub { margin: 0 0 14px; color: var(--site-muted); font-size: 12.5px; line-height: 1.6; }
-
-  .dl-row {
-    display: flex; align-items: center; gap: 11px;
-    padding: 10px 12px; margin-top: 9px;
-    border: 1px solid var(--site-border); border-radius: 12px;
-    text-decoration: none;
-    transition: border-color calc(160ms * var(--site-motion)) ease,
-                background calc(160ms * var(--site-motion)) ease;
-  }
-  .dl-row:hover {
-    border-color: color-mix(in srgb, var(--site-accent) 52%, var(--site-border));
-    background: color-mix(in srgb, var(--site-accent) 5%, transparent);
-  }
-  .dl-row.pick {
-    border-color: color-mix(in srgb, var(--site-accent) 62%, var(--site-border));
-    background: color-mix(in srgb, var(--site-accent) 8%, transparent);
-  }
-  .dl-icon {
-    flex: none; width: 34px; height: 34px; border-radius: 10px;
-    display: grid; place-items: center;
-    background: color-mix(in srgb, var(--site-border) 36%, transparent);
-    color: var(--site-muted);
-  }
-  .dl-icon svg { width: 17px; height: 17px; }
-  .dl-main { flex: 1; min-width: 0; line-height: 1.3; }
-  .dl-main strong { display: block; font-size: 13.5px; font-weight: 650; }
-  .dl-main small { display: block; color: var(--site-muted); font-size: 11.5px; margin-top: 2px; }
-  .dl-tag {
-    display: none; flex: none; white-space: nowrap;
-    font-size: 10px; font-weight: 750; letter-spacing: .03em;
-    color: var(--site-on-accent); background: var(--site-accent);
-    border-radius: 999px; padding: 2px 7px;
-  }
-  .dl-row.pick .dl-tag { display: inline-block; }
-  .dl-arrow { flex: none; width: 15px; height: 15px; color: var(--site-muted); }
-  .dl-row:hover .dl-arrow { color: var(--site-accent); }
-
-  .dl-note {
-    margin: 12px 0 0; padding-top: 12px;
-    border-top: 1px dashed color-mix(in srgb, var(--site-border) 70%, transparent);
-    color: var(--site-muted); font-size: 12px; line-height: 1.65;
-  }
-  .dl-foot {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
-    margin-top: calc(20px * var(--site-space));
-    color: var(--site-muted); font-size: 12.5px;
-  }
-  .dl-foot a { color: var(--site-fg); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--site-muted) 40%, transparent); }
-  .dl-foot a:hover { border-color: var(--site-accent); }
-
-  /* ---------- FAQ ---------- */
-  /* 与其它板块同宽（撑满 .wrap），不再单独收窄 */
-  .faq { display: grid; gap: 10px; }
-  details {
-    background: color-mix(in srgb, var(--site-surface) 82%, transparent);
-    border: 1px solid var(--site-border);
-    border-radius: 14px;
-    padding: 0 18px;
-  }
-  summary {
-    display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    cursor: pointer; list-style: none;
-    padding: 15px 0; font-size: 14.5px; font-weight: 650;
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--site-accent); font-size: 19px; line-height: 1; font-weight: 500; }
-  details[open] summary::after { content: "−"; }
-  details p { margin: 0 0 16px; color: var(--site-muted); font-size: 14px; line-height: 1.75; }
-  details code {
-    font-family: var(--mono); font-size: 12.5px;
-    background: color-mix(in srgb, var(--site-border) 45%, transparent);
-    padding: 1px 6px; border-radius: 6px; color: var(--site-fg);
-  }
-
-  /* ---------- 页脚 ---------- */
-  footer { margin-top: calc(96px * var(--site-space)); border-top: 1px solid var(--site-border); padding: calc(30px * var(--site-space)) 0 40px; }
-  .foot-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-  .foot-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
-  .foot-brand img { width: 24px; height: 24px; border-radius: 7px; }
-  .foot-note { color: var(--site-muted); font-size: 12.5px; }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; }
-  .foot-links a { color: var(--site-muted); text-decoration: none; }
-  .foot-links a:hover { color: var(--site-fg); }
-
-  /* ---------- 响应式 ---------- */
-  @media (max-width: 980px) {
-    .hero-grid { grid-template-columns: 1fr; gap: calc(40px * var(--site-space)); }
-    .scene { max-width: 680px; width: 100%; }
-    .features { grid-template-columns: repeat(2, 1fr); }
-    .how-grid { grid-template-columns: 1fr; gap: calc(30px * var(--site-space)); }
-    .dl-grid { grid-template-columns: 1fr; }
-    .dl-card { max-width: 560px; }
-  }
-  @media (max-width: 640px) {
-    .nav-links { display: none; }
-    .nav-gh { margin-left: auto; }
-    .hero { padding-top: calc(44px * var(--site-space)); }
-    .features { grid-template-columns: 1fr; }
-    .section { padding-top: calc(68px * var(--site-space)); }
-    .scene-top { padding: 2px 4px 8px; }
-    .scene-addr { display: none; }
-    .term pre { font-size: 12px; }
-    footer { margin-top: calc(72px * var(--site-space)); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .device { opacity: 1; animation: none; }
-    .link-draw { animation: none; stroke-dashoffset: 0; }
-    .host-glow, .live i, .pulse { animation: none; }
-    .chip { animation: none; opacity: .9; }
-    .btn, .card, .dl-row { transition: none; }
-  }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+
+<!--
+  图标精灵：正文里的图标一律写成 &lt;svg&gt;&lt;use href="#i-名称"&gt;&lt;/svg&gt;，改图标只改这一处。
+  fill / stroke / stroke-width 挂在 <symbol> 上，颜色用 currentColor 从使用处继承
+  （.fic 是强调色，.dl-icon 是次要色，.detect 是强调色）。
+-->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <!-- 下载箭头：8 个下载行共用 -->
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v12"/><path d="m7 11 5 5 5-5"/>
+  </symbol>
+
+  <!-- 桌面端：下载行 3 处 + macOS 卡片头 -->
+  <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>
+  </symbol>
+
+  <!-- 命令行：下载行 5 处 -->
+  <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/>
+  </symbol>
+
+  <symbol id="i-os-windows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 4v5"/>
+  </symbol>
+
+  <symbol id="i-os-linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/>
+  </symbol>
+
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/>
+  </symbol>
+
+  <!-- 功能卡片：6 个，各用一次，集中放这里只为「改图标只有一个地方」 -->
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+  </symbol>
+
+  <symbol id="i-preview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>
+  </symbol>
+
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/>
+  </symbol>
+
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>
+  </symbol>
+
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 4H4v12h16Z"/><path d="m4 16-1 4h18l-1-4"/><path d="M8 10h8"/>
+  </symbol>
+
+  <symbol id="i-speed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4.5-4.5"/><circle cx="12" cy="18" r="1.6"/>
+  </symbol>
+</svg>
 
 <header class="nav">
   <div class="wrap nav-in">
@@ -668,8 +156,8 @@
               <stop offset="100%" style="stop-color: var(--site-accent); stop-opacity: 0"/>
             </radialGradient>
             <linearGradient id="link-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" style="stop-color: var(--blue); stop-opacity: .15"/>
-              <stop offset="55%" style="stop-color: var(--blue); stop-opacity: .5"/>
+              <stop offset="0%" style="stop-color: var(--site-blue); stop-opacity: .15"/>
+              <stop offset="55%" style="stop-color: var(--site-blue); stop-opacity: .5"/>
               <stop offset="100%" style="stop-color: var(--site-accent); stop-opacity: .7"/>
             </linearGradient>
           </defs>
@@ -811,7 +299,7 @@
       <div class="features">
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+            <svg aria-hidden="true"><use href="#i-folder"/></svg>
           </div>
           <h3>文件浏览</h3>
           <p>目录导航、文件列表、面包屑，像打开本地文件夹一样浏览共享目录。</p>
@@ -819,7 +307,7 @@
 
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <svg aria-hidden="true"><use href="#i-preview"/></svg>
           </div>
           <h3>在线预览</h3>
           <p>文本带语法高亮，图片、音频、视频直接在浏览器里打开，不用先下载。</p>
@@ -827,7 +315,7 @@
 
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg>
+            <svg aria-hidden="true"><use href="#i-upload"/></svg>
           </div>
           <h3>拖拽上传</h3>
           <p>支持文件夹拖入和分片上传，进度一目了然，还可以加一道上传密码。</p>
@@ -835,7 +323,7 @@
 
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            <svg aria-hidden="true"><use href="#i-download"/></svg>
           </div>
           <h3>下载与打包</h3>
           <p>单个文件直接下载；勾选多个文件，自动打包成一个 ZIP 一次拿走。</p>
@@ -843,7 +331,7 @@
 
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4v12h16Z"/><path d="m4 16-1 4h18l-1-4"/><path d="M8 10h8"/></svg>
+            <svg aria-hidden="true"><use href="#i-chat"/></svg>
           </div>
           <h3>实时聊天</h3>
           <p>同一局域网里顺手开个聊天室，传文件的同时把话也说了。</p>
@@ -851,7 +339,7 @@
 
         <article class="card">
           <div class="fic" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4.5-4.5"/><circle cx="12" cy="18" r="1.6"/></svg>
+            <svg aria-hidden="true"><use href="#i-speed"/></svg>
           </div>
           <h3>网速测试</h3>
           <p>Ping、上行、下行先跑一遍，传大文件之前心里有数。</p>
@@ -940,7 +428,7 @@
       </div>
 
       <div class="detect" role="status" aria-live="polite">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>
+        <svg aria-hidden="true"><use href="#i-info"/></svg>
         <span id="detect-text">正在识别你的系统…</span>
       </div>
 
@@ -949,9 +437,7 @@
         <article class="dl-card" data-os="macos">
           <header class="dl-os">
             <h3>
-              <span class="os-ic" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
-              </span>
+              <span class="os-ic" aria-hidden="true"><svg aria-hidden="true"><use href="#i-monitor"/></svg></span>
               macOS
             </h3>
             <span class="you">你的系统</span>
@@ -959,31 +445,31 @@
           <p class="dl-sub">macOS 11+ · Apple Silicon 与 Intel 都支持</p>
 
           <a class="dl-row" data-os="macos" data-arch="arm64" data-kind="desktop" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-desktop-darwin-arm64.zip" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-monitor"/></svg></span>
             <span class="dl-main"><strong>桌面端 · Apple Silicon</strong><small>LANSend.app · .zip</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <a class="dl-row" data-os="macos" data-arch="x86_64" data-kind="desktop" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-desktop-darwin-x86_64.zip" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-monitor"/></svg></span>
             <span class="dl-main"><strong>桌面端 · Intel</strong><small>LANSend.app · .zip</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <a class="dl-row" data-os="macos" data-arch="arm64" data-kind="cli" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-darwin-arm64.tar.gz" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span>
             <span class="dl-main"><strong>命令行 · Apple Silicon</strong><small>lansend · .tar.gz</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <a class="dl-row" data-os="macos" data-arch="x86_64" data-kind="cli" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-darwin-x86_64.tar.gz" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span>
             <span class="dl-main"><strong>命令行 · Intel</strong><small>lansend · .tar.gz</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <p class="dl-note">下载 .zip 后解压，把 LANSend 拖进「应用程序」。首次打开若被 macOS 拦截，可在「系统设置 → 隐私与安全性」里允许。</p>
@@ -993,9 +479,7 @@
         <article class="dl-card" data-os="windows">
           <header class="dl-os">
             <h3>
-              <span class="os-ic" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 4v5"/></svg>
-              </span>
+              <span class="os-ic" aria-hidden="true"><svg aria-hidden="true"><use href="#i-os-windows"/></svg></span>
               Windows
             </h3>
             <span class="you">你的系统</span>
@@ -1003,17 +487,17 @@
           <p class="dl-sub">Windows 10 / 11 · x64</p>
 
           <a class="dl-row" data-os="windows" data-arch="x64" data-kind="desktop" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-desktop-windows-x64.zip" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-monitor"/></svg></span>
             <span class="dl-main"><strong>桌面端</strong><small>lansend-desktop.exe · .zip</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <a class="dl-row" data-os="windows" data-arch="x64" data-kind="cli" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-windows-x64.zip" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span>
             <span class="dl-main"><strong>命令行</strong><small>lansend.exe · .zip</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <p class="dl-note">解压后直接运行 .exe，不需要安装。桌面端带托盘和窗口，命令行版适合放在脚本或快捷方式里。</p>
@@ -1023,9 +507,7 @@
         <article class="dl-card" data-os="linux">
           <header class="dl-os">
             <h3>
-              <span class="os-ic" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg>
-              </span>
+              <span class="os-ic" aria-hidden="true"><svg aria-hidden="true"><use href="#i-os-linux"/></svg></span>
               Linux
             </h3>
             <span class="you">你的系统</span>
@@ -1033,17 +515,17 @@
           <p class="dl-sub">x86_64 与 ARM64 · 仅命令行</p>
 
           <a class="dl-row" data-os="linux" data-arch="x86_64" data-kind="cli" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-linux-x86_64.tar.gz" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span>
             <span class="dl-main"><strong>命令行 · x86_64</strong><small>lansend · .tar.gz</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <a class="dl-row" data-os="linux" data-arch="arm64" data-kind="cli" href="https://github.com/fcbyk/lansend/releases/latest/download/lansend-linux-arm64.tar.gz" target="_blank" rel="noopener">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
+            <span class="dl-icon" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span>
             <span class="dl-main"><strong>命令行 · ARM64</strong><small>lansend · .tar.gz</small></span>
             <span class="dl-tag">推荐给你</span>
-            <svg class="dl-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/></svg>
+            <svg class="dl-arrow" aria-hidden="true"><use href="#i-arrow-down"/></svg>
           </a>
 
           <p class="dl-note">Linux 桌面端暂不提供：Wails 的 GTK 后端仍在实验阶段，托盘行为无法保证。命令行版功能完整。</p>
@@ -1107,195 +589,6 @@
   </div>
 </footer>
 
-<script>
-(function () {
-  'use strict';
-
-  var BASE = 'https://github.com/fcbyk/lansend/releases/latest/download/';
-
-  /* ---------- 平台识别 ---------- */
-  function detectOS() {
-    var ua = navigator.userAgent || '';
-    var plat = navigator.platform || '';
-    var touchMac = plat === 'MacIntel' && navigator.maxTouchPoints > 1;
-
-    if (/iPad|iPhone|iPod/.test(ua) || touchMac) return 'ios';
-    if (/Android/i.test(ua)) return 'android';
-    if (/Windows|Win64|Win32/i.test(ua) || /^Win/.test(plat)) return 'windows';
-    if (/Mac/i.test(plat) || /Mac OS X/i.test(ua)) return 'macos';
-    if (/Linux|X11|CrOS/i.test(plat) || /Linux/i.test(ua)) return 'linux';
-    return 'other';
-  }
-
-  function detectArch() {
-    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      return navigator.userAgentData.getHighEntropyValues(['architecture'])
-        .then(function (data) {
-          var arch = (data.architecture || '').toLowerCase();
-          if (arch.indexOf('arm') !== -1) return 'arm64';
-          if (arch.indexOf('x86') !== -1) return 'x86_64';
-          return 'unknown';
-        })
-        .catch(function () { return 'unknown'; });
-    }
-    return Promise.resolve('unknown');
-  }
-
-  var os = detectOS();
-
-  detectArch().then(function (arch) {
-    var mobile = os === 'ios' || os === 'android';
-    var row = null;
-    var heroHref = '#download';
-    var heroLabel = '查看下载方式';
-    var heroMeta = 'LANSend 运行在电脑上';
-    var detectText = '';
-
-    if (os === 'macos') {
-      var macArch = arch === 'x86_64' ? 'x86_64' : 'arm64';
-      var macName = macArch === 'x86_64' ? 'Intel' : 'Apple Silicon';
-      row = document.querySelector('.dl-row[data-os="macos"][data-arch="' + macArch + '"][data-kind="desktop"]');
-      heroHref = BASE + 'lansend-desktop-darwin-' + macArch + '.zip';
-      heroLabel = '下载 macOS 版';
-      heroMeta = '桌面端 · ' + macName;
-      detectText = '检测到 <b>macOS · ' + macName + '</b>。' +
-        (arch === 'unknown' ? '无法确定芯片型号，默认按 Apple Silicon 推荐；Intel 机型可在下方选择。' : '已为你标出对应的下载项。');
-    } else if (os === 'windows') {
-      row = document.querySelector('.dl-row[data-os="windows"][data-arch="x64"][data-kind="desktop"]');
-      heroHref = BASE + 'lansend-desktop-windows-x64.zip';
-      heroLabel = '下载 Windows 版';
-      heroMeta = '桌面端 · x64';
-      detectText = '检测到 <b>Windows · x64</b>。已为你标出对应的下载项。';
-    } else if (os === 'linux') {
-      var linArch = arch === 'arm64' ? 'arm64' : 'x86_64';
-      row = document.querySelector('.dl-row[data-os="linux"][data-arch="' + linArch + '"][data-kind="cli"]');
-      heroHref = BASE + 'lansend-linux-' + linArch + '.tar.gz';
-      heroLabel = '下载 Linux 版';
-      heroMeta = '命令行 · ' + (linArch === 'arm64' ? 'ARM64' : 'x86_64');
-      detectText = '检测到 <b>Linux · ' + (linArch === 'arm64' ? 'ARM64' : 'x86_64') + '</b>。' +
-        (arch === 'unknown' ? '无法确定架构，已按 x86_64 推荐；ARM64 机型可在下方选择。' : 'Linux 目前只提供命令行版。');
-    } else if (mobile) {
-      detectText = '你正在手机上浏览。<b>LANSend 运行在电脑上</b>，请用电脑打开本页下载；手机和平板可以在浏览器里直接使用它。';
-    } else {
-      detectText = '未能识别你的系统，请在下方选择对应的平台。';
-    }
-
-    /* Hero 按钮 */
-    var hero = document.getElementById('hero-download');
-    if (hero) {
-      hero.href = heroHref;
-      if (mobile || os === 'other') {
-        hero.removeAttribute('target');
-        hero.removeAttribute('rel');
-      }
-      document.getElementById('hero-download-label').textContent = heroLabel;
-      document.getElementById('hero-download-meta').textContent = heroMeta;
-    }
-    var heroDetect = document.getElementById('hero-detect');
-    if (heroDetect) heroDetect.innerHTML = detectText;
-
-    /* 下载区提示 */
-    var detectEl = document.getElementById('detect-text');
-    if (detectEl) detectEl.innerHTML = detectText;
-
-    /* 高亮推荐下载项 */
-    if (row) {
-      row.classList.add('pick');
-      var card = row.closest('.dl-card');
-      if (card) card.classList.add('is-detected');
-    }
-  });
-
-  /* ---------- 复制启动命令 ---------- */
-  var copyBtn = document.getElementById('copy-cmd');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var cmd = 'lansend -p 8080 -1234';
-      function done(ok) {
-        copyBtn.textContent = ok ? '已复制' : '复制失败';
-        setTimeout(function () { copyBtn.textContent = '复制命令'; }, 1600);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cmd).then(function () { done(true); }, function () { done(false); });
-      } else {
-        done(false);
-      }
-    });
-  }
-
-  /* ---------- 场景数据包动画 ---------- */
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var layer = document.getElementById('packet-layer');
-
-  if (layer && !reduceMotion) {
-    var NS = 'http://www.w3.org/2000/svg';
-
-    function makeCircle(r, color, opacity) {
-      var c = document.createElementNS(NS, 'circle');
-      c.setAttribute('r', r);
-      c.style.fill = color;
-      c.style.opacity = opacity;
-      return c;
-    }
-
-    var laneDefs = [
-      { path: 'link-a', reverse: false, color: 'var(--site-accent)', period: 3400, dur: 1500, offset: 600 },
-      { path: 'link-a', reverse: true, color: 'var(--blue)', period: 4300, dur: 1700, offset: 2600 },
-      { path: 'link-b', reverse: false, color: 'var(--site-accent)', period: 3100, dur: 1300, offset: 1800 },
-      { path: 'link-b', reverse: true, color: 'var(--blue)', period: 3900, dur: 1500, offset: 400 },
-      { path: 'link-c', reverse: false, color: 'var(--site-accent)', period: 3700, dur: 1600, offset: 1200 },
-      { path: 'link-c', reverse: true, color: 'var(--blue)', period: 4500, dur: 1800, offset: 3000 }
-    ];
-
-    var lanes = laneDefs.map(function (def) {
-      var pathEl = document.getElementById(def.path);
-      if (!pathEl) return null;
-
-      var g = document.createElementNS(NS, 'g');
-      g.style.opacity = '0';
-      g.appendChild(makeCircle(9, def.color, 0.18));
-      g.appendChild(makeCircle(3, def.color, 0.95));
-      layer.appendChild(g);
-
-      return {
-        pathEl: pathEl,
-        len: pathEl.getTotalLength(),
-        reverse: def.reverse,
-        period: def.period,
-        dur: def.dur,
-        offset: def.offset,
-        g: g
-      };
-    }).filter(Boolean);
-
-    var start = null;
-    function frame(now) {
-      if (start === null) start = now;
-      var t = now - start;
-
-      for (var i = 0; i < lanes.length; i++) {
-        var l = lanes[i];
-        var local = (t + l.offset) % l.period;
-
-        if (local > l.dur) {
-          l.g.style.opacity = '0';
-          continue;
-        }
-
-        var k = local / l.dur;
-        var ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        var dist = l.reverse ? l.len * (1 - ease) : l.len * ease;
-        var pt = l.pathEl.getPointAtLength(dist);
-        l.g.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ')');
-
-        var fade = Math.min(1, k / 0.12, (1 - k) / 0.12);
-        l.g.style.opacity = String(Math.max(0, fade) * 0.95);
-      }
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-})();
-</script>
+<script src="site.js"></script>
 </body>
 </html>

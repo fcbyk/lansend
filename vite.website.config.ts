@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 
-// 主页（website/）是纯静态单页，不需要构建，这里只提供一个本地预览服务器：
+// 主页（website/）是纯静态站，不需要构建，这里只提供一个本地预览服务器：
 //
 //   pnpm serve:website
 //

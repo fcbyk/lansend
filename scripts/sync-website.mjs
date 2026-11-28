@@ -27,7 +27,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE = join(root, 'server/desktop/assets/icon.png')
 const OUT_DIR = join(root, 'website/assets')
 
-// 与 website/index.html 的 --site-bg / --site-accent 保持一致
+// 与 website/site.css 的 --site-bg / --site-accent 保持一致
 const BG = '#080b11'
 const ACCENT = '#ffc23c'
 

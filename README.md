@@ -202,11 +202,19 @@ Vite 开发服务器会代理 API 请求到 Go 后端（默认 80 端口）。�
 | `src/` | 网页版分享界面（React） | `pnpm build:web` 后内嵌进 Go 二进制 |
 | `desktop-web/` | 桌面端壳的界面（Wails） | 内嵌进桌面端二进制 |
 | `server/` | Go 后端、CLI、桌面端入口 | 编译为 `lansend` |
-| `website/` | 对外主页，纯静态单页 | GitHub Pages，与二进制无关 |
+| `website/` | 对外主页，纯静态站（无构建） | GitHub Pages，与二进制无关 |
 
 ### 主页
 
 `website/` 是独立于产品的主页，发布在 <https://fcbyk.github.io/lansend/>。
+
+三份源文件，没有构建步骤，也没有前端依赖：
+
+| 文件 | 内容 |
+|---|---|
+| `index.html` | 结构，以及顶部那张图标精灵（正文图标全是 `<use href="#i-xxx">`） |
+| `site.css` | 全部样式；设计令牌在文件最上面的 `:root`，换配色 / 圆角 / 节奏只动那一段 |
+| `site.js` | 平台识别、复制命令、Hero 场景的数据包动画 |
 
 ```bash
 pnpm serve:website   # 本地预览 http://localhost:5174
