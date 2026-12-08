@@ -1,12 +1,71 @@
+/* 默认白天模式；托盘菜单切到夜间时，根元素带上 data-theme="dark"。
+   这里集中定义语义色，组件里不再出现写死的深浅色值。 */
 :root {
+  color-scheme: light;
+  --bg: #f5f6f9;
+  --surface: #ffffff;
+  --border: #dde2ea;
+  --text: #1c2230;
+  --muted: #6a7385;
+  --accent: #2f6fed;
+  --accent-hover: #2760d2;
+  --accent-text-hover: #1f56bf;
+  --accent-soft-text: #2f6fed;
+  --accent-soft-bg: rgba(47, 111, 237, 0.09);
+  --accent-soft-border: rgba(47, 111, 237, 0.45);
+  --ok: #17a05e;
+  --danger: #d92d33;
+  --hover-bg: #f0f3f8;
+  --hover-border: #c9d1de;
+  --icon-bg: #f2f4f8;
+  --icon-hover-bg: #e9edf4;
+  --disabled-bg: #f1f3f7;
+  --disabled-border: #e4e8ef;
+  --disabled-text: #a1a8b5;
+  --tag-bg: #eef1f6;
+  --tag-text: #6a7385;
+  --error-bg: rgba(217, 45, 51, 0.07);
+  --error-border: rgba(217, 45, 51, 0.3);
+  --error-text: #b4232a;
+  --scroll-thumb: rgba(15, 23, 42, 0.18);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.32);
+  --overlay: rgba(17, 24, 39, 0.42);
+  --shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.2);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b0d12;
   --surface: #141720;
   --border: #242835;
   --text: #e7e9ef;
   --muted: #8b93a7;
   --accent: #4c8dff;
+  --accent-hover: #3f7ce8;
+  --accent-text-hover: #7fb0ff;
+  --accent-soft-text: #a9c8ff;
+  --accent-soft-bg: rgba(76, 141, 255, 0.12);
+  --accent-soft-border: rgba(76, 141, 255, 0.55);
   --ok: #3ddc84;
   --danger: #e5484d;
+  --hover-bg: #1e2330;
+  --hover-border: #313849;
+  --icon-bg: #1b2029;
+  --icon-hover-bg: #232936;
+  --disabled-bg: #10131a;
+  --disabled-border: #1c1f29;
+  --disabled-text: #565c6b;
+  --tag-bg: #1e2330;
+  --tag-text: #6b7385;
+  --error-bg: rgba(255, 107, 107, 0.1);
+  --error-border: rgba(255, 107, 107, 0.35);
+  --error-text: #ff9d9d;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.3);
+  --overlay: rgba(5, 7, 11, 0.74);
+  --shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6);
 }
 
 * {
@@ -33,12 +92,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--scroll-thumb);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--scroll-thumb-hover);
 }
 
 html,
@@ -147,9 +206,9 @@ input[readonly]:focus {
 input[type="text"]:disabled,
 input[type="number"]:disabled,
 input[type="password"]:disabled {
-  background: #10131a;
-  border-color: #1c1f29;
-  color: #565c6b;
+  background: var(--disabled-bg);
+  border-color: var(--disabled-border);
+  color: var(--disabled-text);
   cursor: default;
 }
 
@@ -185,11 +244,11 @@ input[type="password"]:disabled {
 }
 
 .combo-btn:hover:not(:disabled) {
-  color: #7fb0ff;
+  color: var(--accent-text-hover);
 }
 
 .combo-btn:disabled {
-  color: #4b5162;
+  color: var(--disabled-text);
   cursor: default;
 }
 
@@ -207,8 +266,8 @@ input[type="password"]:disabled {
 }
 
 .btn:hover:not(:disabled) {
-  background: #1e2330;
-  border-color: #313849;
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
 }
 
 .btn.primary {
@@ -220,8 +279,8 @@ input[type="password"]:disabled {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #3f7ce8;
-  border-color: #3f7ce8;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .btn.danger {
@@ -242,9 +301,9 @@ input[type="password"]:disabled {
 .btn:disabled,
 .btn.primary:disabled,
 .btn.danger:disabled {
-  background: #1a1e28;
+  background: var(--disabled-bg);
   border-color: var(--border);
-  color: #565c6b;
+  color: var(--disabled-text);
   cursor: default;
 }
 
@@ -285,13 +344,13 @@ input[type="password"]:disabled {
 }
 
 .pill span:hover {
-  border-color: #313849;
+  border-color: var(--hover-border);
 }
 
 .pill input:checked + span {
-  color: #a9c8ff;
-  border-color: rgba(76, 141, 255, 0.55);
-  background: rgba(76, 141, 255, 0.12);
+  color: var(--accent-soft-text);
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft-bg);
 }
 
 .pill input:focus-visible + span {
@@ -312,9 +371,9 @@ input[type="password"]:disabled {
 }
 
 .pill-btn span.on {
-  color: #a9c8ff;
-  border-color: rgba(76, 141, 255, 0.55);
-  background: rgba(76, 141, 255, 0.12);
+  color: var(--accent-soft-text);
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft-bg);
 }
 
 /* 地址区排在最上面（状态行之下）。不主动撑开：内容短时保持自身高度，
@@ -427,8 +486,8 @@ input[type="password"]:disabled {
   flex: none;
   padding: 0 4px;
   border-radius: 3px;
-  background: #1e2330;
-  color: #6b7385;
+  background: var(--tag-bg);
+  color: var(--tag-text);
   font-size: 10px;
   line-height: 15px;
 }
@@ -450,7 +509,7 @@ input[type="password"]:disabled {
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow);
   overflow-y: auto;
   /* 滚到底就停住，不要顺着把手外层/整页一起滚 */
   overscroll-behavior: contain;
@@ -475,7 +534,7 @@ input[type="password"]:disabled {
 }
 
 .opt:hover {
-  background: #1b2029;
+  background: var(--hover-bg);
   color: var(--text);
 }
 
@@ -528,22 +587,22 @@ input[type="password"]:disabled {
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #1b2029;
+  background: var(--icon-bg);
   color: var(--muted);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: #232936;
-  border-color: #313849;
+  background: var(--icon-hover-bg);
+  border-color: var(--hover-border);
   color: var(--text);
 }
 
 .icon-btn:disabled {
-  background: #10131a;
-  border-color: #1c1f29;
-  color: #4b5162;
+  background: var(--disabled-bg);
+  border-color: var(--disabled-border);
+  color: var(--disabled-text);
   cursor: default;
 }
 
@@ -582,10 +641,10 @@ input[type="password"]:disabled {
 }
 
 .error {
-  background: rgba(255, 107, 107, 0.1);
-  border: 1px solid rgba(255, 107, 107, 0.35);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
   border-radius: 7px;
-  color: #ff9d9d;
+  color: var(--error-text);
   font-size: 12px;
   padding: 8px 10px;
   word-break: break-all;
@@ -637,8 +696,8 @@ input[type="password"]:disabled {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: #10131a;
-  color: #ff9d9d;
+  background: var(--disabled-bg);
+  color: var(--error-text);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 11px;
   line-height: 1.5;
@@ -659,7 +718,7 @@ input[type="password"]:disabled {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(5, 7, 11, 0.74);
+  background: var(--overlay);
 }
 
 .qr-panel {
@@ -671,7 +730,7 @@ input[type="password"]:disabled {
   padding: 14px;
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-lg);
 }
 
 .qr-plate {
@@ -706,7 +765,7 @@ input[type="password"]:disabled {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(5, 7, 11, 0.74);
+  background: var(--overlay);
 }
 
 .dialog-panel {
@@ -719,7 +778,7 @@ input[type="password"]:disabled {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-lg);
 }
 
 .dialog-title {
@@ -760,13 +819,13 @@ input[type="password"]:disabled {
 }
 
 .seg:hover:not(:disabled) {
-  border-color: #313849;
+  border-color: var(--hover-border);
 }
 
 .seg.on {
-  color: #a9c8ff;
-  border-color: rgba(76, 141, 255, 0.55);
-  background: rgba(76, 141, 255, 0.12);
+  color: var(--accent-soft-text);
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft-bg);
 }
 
 .seg:focus-visible {

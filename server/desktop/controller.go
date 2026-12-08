@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/fcbyk/lansend/internal/config"
 	"github.com/fcbyk/lansend/internal/core"
@@ -20,6 +21,36 @@ import (
 type Controller struct {
 	app *application.App
 	srv *core.Server
+	// dark 是界面主题，零值为白天模式（默认）。
+	dark atomic.Bool
+}
+
+// 主题标识与页面 CSS 的 data-theme 取值保持一致。
+const (
+	ThemeLight = "light"
+	ThemeDark  = "dark"
+)
+
+// GetTheme 返回当前主题。
+//
+// 页面加载时先取一次，避免窗口刷新后和托盘菜单里的选中项对不上。
+func (c *Controller) GetTheme() string {
+	if c.dark.Load() {
+		return ThemeDark
+	}
+	return ThemeLight
+}
+
+// setTheme 切换主题并通知页面。
+//
+// 只由托盘菜单调用，因此不导出给前端；页面自己不需要改主题。
+func (c *Controller) setTheme(dark bool) {
+	if c.dark.Swap(dark) == dark {
+		return
+	}
+	if c.app != nil {
+		c.app.Event.Emit("theme", c.GetTheme())
+	}
 }
 
 // URLView 是一条可访问的地址。

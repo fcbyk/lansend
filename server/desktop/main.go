@@ -119,6 +119,12 @@ func main() {
 	menu.Add("显示").OnClick(func(_ *application.Context) {
 		showWindow()
 	})
+	menu.AddSeparator()
+	// 默认白天模式，勾选「夜间模式」后切换为暗色。
+	menu.AddCheckbox("夜间模式", false).OnClick(func(ctx *application.Context) {
+		ctrl.setTheme(ctx.IsChecked())
+	})
+	menu.AddSeparator()
 	menu.Add("退出").OnClick(func(_ *application.Context) {
 		wailsApp.Quit()
 	})

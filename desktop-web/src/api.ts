@@ -48,6 +48,7 @@ const call = <T>(method: string, ...args: unknown[]): Promise<T> =>
 
 export const controller = {
   getState: () => call<StateView>('GetState'),
+  getTheme: () => call<string>('GetTheme'),
   start: () => call<void>('Start'),
   stop: () => call<void>('Stop'),
   setPort: (port: number) => call<void>('SetPort', port),

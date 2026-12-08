@@ -91,6 +91,11 @@ export async function act(fn: () => Promise<void>) {
 
 let started = false
 
+/** 主题由托盘菜单控制，页面只负责把它落到根元素上（CSS 默认是白天模式）。 */
+function applyTheme(theme: string) {
+  document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+}
+
 /**
  * 挂载全局状态订阅并拉取首份快照。
  *
@@ -100,14 +105,18 @@ export function start() {
   if (started) return () => {}
   started = true
 
-  const off = Events.On<StateView>('state', (event) => {
+  const offState = Events.On<StateView>('state', (event) => {
     if (event?.data) apply(event.data)
+  })
+  const offTheme = Events.On<string>('theme', (event) => {
+    if (event?.data) applyTheme(event.data)
   })
 
   void (async () => {
     for (let attempt = 0; attempt < 40; attempt++) {
       try {
         apply(await controller.getState())
+        applyTheme(await controller.getTheme())
         return
       } catch {
         await new Promise((resolve) => setTimeout(resolve, 50))
@@ -116,5 +125,8 @@ export function start() {
     showError('无法连接到后端服务')
   })()
 
-  return off
+  return () => {
+    offState()
+    offTheme()
+  }
 }
