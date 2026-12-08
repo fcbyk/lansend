@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -340,7 +341,7 @@ func (s *Service) ReadFileContent(relativePath string) (*FileContent, error) {
 		}, nil
 	}
 
-	if !isTextContent(data) {
+	if hasPDFMagic(data) || !isTextContent(data) {
 		return &FileContent{
 			IsBinary: true,
 			Path:     relativePath,
@@ -354,6 +355,17 @@ func (s *Service) ReadFileContent(relativePath string) (*FileContent, error) {
 		Path:    relativePath,
 		Name:    rawName,
 	}, nil
+}
+
+// hasPDFMagic 判断文件是否为 PDF。PDF 头部以 ASCII 的 %PDF- 开头，
+// 但部分生成器（如 Chromium）在前 512 字节内没有空字节，
+// 仅靠 isTextContent 会误判为文本，导致预览显示乱码。
+func hasPDFMagic(data []byte) bool {
+	probe := data
+	if len(probe) > 1024 {
+		probe = probe[:1024]
+	}
+	return bytes.Contains(probe, []byte("%PDF-"))
 }
 
 func isTextContent(data []byte) bool {
